@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Admin - Manage Movies{% endblock %}
+
+{% block extra_head %}
+<style>
+    .admin-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 0.85rem;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 0.65rem; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-size: 0.82rem; text-transform: uppercase; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+    <div>
+        <h1 style="margin:0;">Admin Movie Management</h1>
+        <p class="muted" style="margin:0.25rem 0 0;">Add new showtimes or seed synthetic sample movies in DynamoDB.</p>
+    </div>
+    <form method="post" action="{{ url_for('admin_movies') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="seed">
+        <button type="submit" class="btn btn-secondary">Seed Sample Movies</button>
+    </form>
+</div>
+
+<section class="card">
+    <h2 style="margin-top:0;">Add New Movie Showtime</h2>
+    <form method="post" action="{{ url_for('admin_movies') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="create">
+
+        <div class="admin-grid">
+            <div class="form-group">
+                <label for="title">Movie Title</label>
+                <input type="text" id="title" name="title" required maxlength="120" placeholder="e.g. Solar Drift">
+            </div>
+            <div class="form-group">
+                <label for="genre">Genre</label>
+                <input type="text" id="genre" name="genre" required placeholder="e.g. Sci-Fi">
+            </div>
+            <div class="form-group">
+                <label for="city">City</label>
+                <input type="text" id="city" name="city" required placeholder="e.g. Hyderabad">
+            </div>
+            <div class="form-group">
+                <label for="theater">Theater</label>
+                <input type="text" id="theater" name="theater" required placeholder="e.g. CineStar IMAX">
+            </div>
+            <div class="form-group">
+                <label for="show_date">Show Date</label>
+                <input type="date" id="show_date" name="show_date" required>
+            </div>
+            <div class="form-group">
+                <label for="show_time">Show Time (24h)</label>
+                <input type="time" id="show_time" name="show_time" required>
+            </div>
+            <div class="form-group">
+                <label for="ticket_price">Ticket Price ({{ currency_symbol }})</label>
+                <input type="number" id="ticket_price" name="ticket_price" step="0.01" min="0.50" required placeholder="12.50">
+            </div>
+            <div class="form-group">
+                <label for="duration_mins">Duration (mins)</label>
+                <input type="number" id="duration_mins" name="duration_mins" min="30" max="400" value="125" required>
+            </div>
+            <div class="form-group">
+                <label for="language">Language</label>
+                <input type="text" id="language" name="language" value="English" required>
+            </div>
+            <div class="form-group">
+                <label for="rating">Rating</label>
+                <input type="text" id="rating" name="rating" value="PG-13" required>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="description">Short Description</label>
+            <textarea id="description" name="description" rows="2" placeholder="Brief movie synopsis..."></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Add Movie Showtime</button>
+    </form>
+</section>
+
+<section class="card">
+    <h2 style="margin-top:0;">Current Movies in DynamoDB ({{ movies | length }})</h2>
+    {% if movies %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Title</th>
+                    <th>City / Theater</th>
+                    <th>Genre</th>
+                    <th>Showtime</th>
+                    <th>Price</th>
+                    <th>Seats Open</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in movies %}
+                <tr>
+                    <td><code>{{ m.movie_id }}</code></td>
+                    <td><strong>{{ m.title }}</strong></td>
+                    <td>{{ m.city }} &middot; {{ m.theater }}</td>
+                    <td>{{ m.genre }}</td>
+                    <td>{{ m.show_date }} {{ m.show_time }}</td>
+                    <td>{{ currency_symbol }}{{ m.ticket_price }}</td>
+                    <td>{{ m.available_seats }} / {{ m.total_seats }}</td>
+                    <td>
+                        <form method="post" action="{{ url_for('admin_delete_movie', movie_id=m.movie_id) }}" onsubmit="return confirm('Delete this movie showtime?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-danger" style="padding:0.35rem 0.65rem; font-size:0.82rem;">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="muted">No movies in catalog yet. Click <strong>Seed Sample Movies</strong> above.</p>
+    {% endif %}
+</section>
+{% endblock %}

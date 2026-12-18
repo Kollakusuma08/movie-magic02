@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}My Bookings{% endblock %}
+
+{% block extra_head %}
+<style>
+    .table-wrap {
+        overflow-x: auto;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.92rem;
+    }
+    th, td {
+        padding: 0.7rem 0.65rem;
+        border-bottom: 1px solid var(--border);
+        text-align: left;
+    }
+    th {
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 0.84rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1>My Bookings</h1>
+<p class="muted">View your confirmed and cancelled movie reservations stored in Amazon DynamoDB.</p>
+
+{% if aws_error_msg %}
+<div class="flash error">{{ aws_error_msg }}</div>
+{% endif %}
+
+<section class="card" aria-label="Amazon SNS Email Notifications">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+        <div style="max-width: 720px;">
+            <h2 style="margin:0 0 0.35rem; font-size:1.1rem;">Amazon SNS Email Notifications</h2>
+            <p class="muted" style="margin:0; font-size:0.9rem;">
+                Subscribe your account email (<code>{{ current_user.email }}</code>) to the Movie Magic SNS topic.
+                After clicking Subscribe, check your inbox and click AWS's <strong>Confirm subscription</strong> link before booking notifications can arrive.
+                Because an SNS topic broadcasts to all confirmed subscribers, booking messages omit personal customer information.
+            </p>
+        </div>
+        {% if sns_configured %}
+            <form method="post" action="{{ url_for('subscribe_sns_email') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-secondary">Subscribe My Email to SNS Alerts</button>
+            </form>
+        {% else %}
+            <span class="badge">SNS_TOPIC_ARN not configured</span>
+        {% endif %}
+    </div>
+</section>
+
+<section class="card">
+    {% if bookings %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Booking ID</th>
+                    <th>Movie &amp; Theater</th>
+                    <th>Showtime</th>
+                    <th>Seats</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in bookings %}
+                <tr>
+                    <td><code>{{ b.booking_id }}</code></td>
+                    <td>
+                        <strong>{{ b.movie_title }}</strong><br>
+                        <span class="muted">{{ b.theater }} ({{ b.city }})</span>
+                    </td>
+                    <td>{{ b.show_date }} {{ b.show_time }}</td>
+                    <td>{{ b.seats | join(', ') }}</td>
+                    <td>{{ currency_symbol }}{{ b.total_amount }}</td>
+                    <td>
+                        {% if b.booking_status == 'CONFIRMED' %}
+                            <span class="badge confirmed">CONFIRMED</span>
+                        {% else %}
+                            <span class="badge cancelled">{{ b.booking_status }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{{ url_for('booking_confirmation', booking_id=b.booking_id) }}" class="btn btn-secondary" style="padding:0.35rem 0.7rem; font-size:0.84rem;">
+                            View Receipt
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="muted" style="margin:0;">You have no bookings yet. <a href="{{ url_for('index') }}">Browse movies to book your first seat!</a></p>
+    {% endif %}
+</section>
+{% endblock %}

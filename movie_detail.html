@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% block title %}{{ movie.title }} - Seat Selection{% endblock %}
+
+{% block extra_head %}
+<style>
+    .detail-layout {
+        display: grid;
+        grid-template-columns: 1.6fr 1fr;
+        gap: 1.25rem;
+        align-items: start;
+    }
+    .screen-bar {
+        text-align: center;
+        padding: 0.45rem;
+        margin: 0.75rem 0 1.25rem;
+        border-radius: 6px;
+        background: linear-gradient(180deg, #475569, #1e293b);
+        color: #e2e8f0;
+        font-size: 0.82rem;
+        letter-spacing: 0.14em;
+        font-weight: 700;
+    }
+    .seat-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+        align-items: center;
+    }
+    .seat-row {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    .row-label {
+        width: 1.5rem;
+        font-weight: 700;
+        color: var(--muted);
+        text-align: center;
+    }
+    .seat-option {
+        position: relative;
+        display: inline-block;
+        margin: 0;
+    }
+    .seat-option input {
+        position: absolute;
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+    .seat-box {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 38px;
+        border-radius: 6px;
+        border: 1px solid #475569;
+        background: #0f172a;
+        color: #f8fafc;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        user-select: none;
+        transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .seat-option input:focus + .seat-box {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+    }
+    .seat-option input:checked + .seat-box {
+        background: var(--primary);
+        color: #0f172a;
+        border-color: var(--primary);
+        transform: translateY(-1px);
+    }
+    .seat-option.booked .seat-box {
+        background: rgba(239, 68, 68, 0.25);
+        border-color: #ef4444;
+        color: #fca5a5;
+        cursor: not-allowed;
+        text-decoration: line-through;
+    }
+    .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        justify-content: center;
+        margin-top: 1.2rem;
+        font-size: 0.85rem;
+        color: var(--muted);
+    }
+    .legend-item { display: flex; align-items: center; gap: 0.4rem; }
+    .legend-swatch {
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+        border: 1px solid #475569;
+    }
+    @media (max-width: 820px) {
+        .detail-layout { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<p><a href="{{ url_for('index') }}">&larr; Back to All Movies</a></p>
+
+<div class="card">
+    <h1 style="margin-top:0;">{{ movie.title }}</h1>
+    <p class="muted" style="margin-bottom:0.8rem;">{{ movie.description }}</p>
+    <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+        <span class="badge">{{ movie.genre }}</span>
+        <span class="badge">{{ movie.city }} &middot; {{ movie.theater }}</span>
+        <span class="badge">{{ movie.show_date }} at {{ movie.show_time }}</span>
+        <span class="badge">{{ movie.duration_mins }} mins &middot; {{ movie.language }} &middot; {{ movie.rating }}</span>
+        <span class="badge">{{ currency_symbol }}{{ movie.ticket_price }} / seat</span>
+    </div>
+</div>
+
+<form method="post" action="{{ url_for('book_tickets', movie_id=movie.movie_id) }}" id="booking-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="detail-layout">
+        <section class="card" aria-label="Seat availability map">
+            <h2 style="margin-top:0;">Select Your Seats</h2>
+            <p class="muted" style="font-size:0.9rem;">
+                Available seats: <strong>{{ movie.available_seats }}</strong> of {{ movie.total_seats }}
+                (max {{ max_seats }} seats per booking).
+            </p>
+
+            <div class="screen-bar">SCREEN THIS WAY</div>
+
+            <div class="seat-grid">
+                {% for row in seat_rows %}
+                <div class="seat-row">
+                    <span class="row-label">{{ row }}</span>
+                    {% for col in seat_cols %}
+                        {% set seat_code = row ~ col %}
+                        {% set is_booked = seat_code in movie.booked_seat_set %}
+                        <label class="seat-option {% if is_booked %}booked{% endif %}" for="seat-{{ seat_code }}">
+                            <input
+                                type="checkbox"
+                                id="seat-{{ seat_code }}"
+                                name="seats"
+                                value="{{ seat_code }}"
+                                {% if is_booked %}disabled{% endif %}
+                            >
+                            <span class="seat-box">{{ seat_code }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="legend">
+                <div class="legend-item">
+                    <span class="legend-swatch" style="background:#0f172a;"></span> Available
+                </div>
+                <div class="legend-item">
+                    <span class="legend-swatch" style="background:var(--primary); border-color:var(--primary);"></span> Selected
+                </div>
+                <div class="legend-item">
+                    <span class="legend-swatch" style="background:rgba(239, 68, 68, 0.25); border-color:#ef4444;"></span> Booked
+                </div>
+            </div>
+        </section>
+
+        <aside class="card" aria-label="Booking summary">
+            <h2 style="margin-top:0;">Booking Summary</h2>
+            <p><strong>Ticket Price:</strong> {{ currency_symbol }}{{ movie.ticket_price }} each</p>
+            <p><strong>Selected Seats:</strong> <span id="selected-seats-text" class="muted">None selected</span></p>
+            <p><strong>Tickets:</strong> <span id="selected-count">0</span></p>
+            <p style="font-size:1.15rem;">
+                <strong>Estimated Total:</strong>
+                <span id="selected-total" style="color:var(--primary);">{{ currency_symbol }}0.00</span>
+            </p>
+            <p id="seat-limit-warning" class="muted" style="color:#fde68a; font-size:0.85rem; display:none;">
+                Maximum of {{ max_seats }} seats per booking reached.
+            </p>
+
+            {% if movie.available_seats == 0 %}
+                <div class="flash warning">This showtime is sold out.</div>
+            {% elif current_user %}
+                <button type="submit" class="btn btn-primary" id="confirm-btn" style="width:100%;">
+                    Confirm Booking
+                </button>
+                <p class="muted" style="font-size:0.82rem; margin-top:0.75rem;">
+                    Seats are reserved atomically in Amazon DynamoDB via <code>TransactWriteItems</code>, and a confirmation is published to Amazon SNS.
+                </p>
+            {% else %}
+                <div class="flash info">Please log in to complete your ticket booking.</div>
+                <a href="{{ url_for('login', next=url_for('movie_detail', movie_id=movie.movie_id)) }}" class="btn btn-primary" style="width:100%;">
+                    Log In to Book
+                </a>
+            {% endif %}
+        </aside>
+    </div>
+</form>
+
+<script>
+(function () {
+    const checkboxes = document.querySelectorAll('input[name="seats"]:not(:disabled)');
+    const seatsText = document.getElementById('selected-seats-text');
+    const countText = document.getElementById('selected-count');
+    const totalText = document.getElementById('selected-total');
+    const warningEl = document.getElementById('seat-limit-warning');
+    const unitPrice = parseFloat("{{ movie.ticket_price }}") || 0;
+    const currency = "{{ currency_symbol }}";
+    const maxSeats = {{ max_seats }};
+
+    function updateSummary(changedBox) {
+        const checked = Array.from(checkboxes).filter(cb => cb.checked);
+        if (checked.length > maxSeats && changedBox) {
+            changedBox.checked = false;
+            warningEl.style.display = 'block';
+            return updateSummary(null);
+        }
+        warningEl.style.display = checked.length >= maxSeats ? 'block' : 'none';
+        const names = checked.map(cb => cb.value);
+        seatsText.textContent = names.length ? names.join(', ') : 'None selected';
+        countText.textContent = String(names.length);
+        totalText.textContent = currency + (names.length * unitPrice).toFixed(2);
+    }
+
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', function () {
+            updateSummary(cb);
+        });
+    });
+})();
+</script>
+{% endblock %}

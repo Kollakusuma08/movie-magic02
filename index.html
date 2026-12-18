@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Browse &amp; Search Movies{% endblock %}
+
+{% block extra_head %}
+<style>
+    .hero {
+        margin-bottom: 1.5rem;
+    }
+    .hero h1 {
+        margin: 0 0 0.4rem;
+        font-size: 1.85rem;
+    }
+    .search-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr auto auto;
+        gap: 0.75rem;
+        align-items: end;
+    }
+    .movies-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 1.1rem;
+    }
+    .movie-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: 100%;
+    }
+    .movie-card h2 {
+        margin: 0 0 0.45rem;
+        font-size: 1.22rem;
+    }
+    .meta-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin-bottom: 0.75rem;
+    }
+    .movie-details {
+        font-size: 0.9rem;
+        color: var(--muted);
+        margin-bottom: 0.9rem;
+    }
+    .movie-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 0.85rem;
+        border-top: 1px solid var(--border);
+        gap: 0.75rem;
+    }
+    .price {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: var(--primary);
+    }
+    @media (max-width: 820px) {
+        .search-grid { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1>Find Shows &amp; Book Seats Instantly</h1>
+    <p class="muted">
+        Search movies by city or genre, check real-time DynamoDB seat availability, and receive confirmation via Amazon SNS.
+    </p>
+</section>
+
+{% if aws_error_msg %}
+<div class="flash error" role="alert">
+    <strong>AWS Connection Notice:</strong> {{ aws_error_msg }}
+</div>
+{% endif %}
+
+<section class="card" aria-label="Search movies">
+    <form method="get" action="{{ url_for('index') }}" class="search-grid">
+        <div class="form-group" style="margin-bottom:0;">
+            <label for="q">Movie Title or Theater</label>
+            <input type="text" id="q" name="q" value="{{ search_query }}" placeholder="e.g. Orbit, IMAX...">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label for="city">City / Location</label>
+            <select id="city" name="city">
+                <option value="">All Cities</option>
+                {% for city in cities %}
+                    <option value="{{ city }}" {% if selected_city.lower() == city.lower() %}selected{% endif %}>{{ city }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label for="genre">Genre</label>
+            <select id="genre" name="genre">
+                <option value="">All Genres</option>
+                {% for genre in genres %}
+                    <option value="{{ genre }}" {% if selected_genre.lower() == genre.lower() %}selected{% endif %}>{{ genre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Search</button>
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">Reset</a>
+    </form>
+</section>
+
+{% if movies %}
+<section class="movies-grid" aria-label="Movie listings">
+    {% for movie in movies %}
+    <article class="card movie-card" style="margin-bottom:0;">
+        <div>
+            <h2>{{ movie.title }}</h2>
+            <div class="meta-row">
+                <span class="badge">{{ movie.genre }}</span>
+                <span class="badge">{{ movie.city }}</span>
+                <span class="badge">{{ movie.rating }}</span>
+                <span class="badge">{{ movie.language }}</span>
+            </div>
+            <p style="font-size:0.92rem; margin: 0 0 0.8rem;">{{ movie.description }}</p>
+            <div class="movie-details">
+                <div><strong>Theater:</strong> {{ movie.theater }}</div>
+                <div><strong>Showtime:</strong> {{ movie.show_date }} at {{ movie.show_time }} ({{ movie.duration_mins }} mins)</div>
+                <div>
+                    <strong>Availability:</strong>
+                    {% if movie.available_seats > 0 %}
+                        <span style="color:#6ee7b7;">{{ movie.available_seats }} / {{ movie.total_seats }} seats open</span>
+                    {% else %}
+                        <span style="color:#fca5a5;">Sold Out</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="movie-footer">
+            <span class="price">{{ currency_symbol }}{{ movie.ticket_price }}</span>
+            <a href="{{ url_for('movie_detail', movie_id=movie.movie_id) }}" class="btn btn-primary">
+                {% if movie.available_seats > 0 %}View Seats &amp; Book{% else %}View Showtime{% endif %}
+            </a>
+        </div>
+    </article>
+    {% endfor %}
+</section>
+{% else %}
+<section class="card">
+    {% if total_catalog_count == 0 and not aws_error_msg %}
+        <h2>No Movies Found in DynamoDB</h2>
+        <p class="muted">
+            Your <code>MovieMagic_Movies</code> table is currently empty.
+            Run <code>flask seed-movies</code> on the server (or log in as an admin to seed sample movies).
+        </p>
+    {% else %}
+        <h2>No Matching Shows</h2>
+        <p class="muted">Try clearing one of your city, genre, or keyword filters.</p>
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">Show All Movies</a>
+    {% endif %}
+</section>
+{% endif %}
+{% endblock %}

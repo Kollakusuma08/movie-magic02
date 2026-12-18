@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Movie Magic{% endblock %} | Cloud Ticket Booking</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-alt: #263449;
+            --border: #334155;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --primary: #f59e0b;
+            --primary-hover: #d97706;
+            --primary-text: #0f172a;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #38bdf8;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        a { color: var(--primary); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        .container {
+            width: 100%;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+        header {
+            background: #0b1120;
+            border-bottom: 1px solid var(--border);
+            padding: 0.85rem 0;
+        }
+        .nav-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .brand span.tag {
+            font-size: 0.72rem;
+            background: var(--surface);
+            color: var(--muted);
+            padding: 0.15rem 0.5rem;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            font-weight: 500;
+        }
+        nav {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        nav a, nav button.nav-btn {
+            color: var(--text);
+            font-size: 0.92rem;
+            padding: 0.4rem 0.75rem;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            background: transparent;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        nav a:hover, nav button.nav-btn:hover {
+            background: var(--surface);
+            text-decoration: none;
+        }
+        nav a.cta {
+            background: var(--primary);
+            color: var(--primary-text);
+            font-weight: 600;
+        }
+        nav a.cta:hover { background: var(--primary-hover); }
+        .user-pill {
+            font-size: 0.85rem;
+            color: var(--muted);
+            padding: 0.25rem 0.6rem;
+            background: var(--surface);
+            border-radius: 999px;
+        }
+        main {
+            flex: 1;
+            padding: 1.75rem 0 2.5rem;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.35rem;
+            margin-bottom: 1.25rem;
+        }
+        .flash-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            margin-bottom: 1.25rem;
+        }
+        .flash {
+            padding: 0.8rem 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            font-size: 0.94rem;
+        }
+        .flash.success { background: rgba(16, 185, 129, 0.14); border-color: var(--success); color: #a7f3d0; }
+        .flash.error { background: rgba(239, 68, 68, 0.14); border-color: var(--danger); color: #fecaca; }
+        .flash.warning { background: rgba(245, 158, 11, 0.14); border-color: var(--warning); color: #fde68a; }
+        .flash.info { background: rgba(56, 189, 248, 0.14); border-color: var(--info); color: #bae6fd; }
+        .btn {
+            display: inline-block;
+            padding: 0.6rem 1.1rem;
+            border-radius: 7px;
+            border: none;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            text-align: center;
+        }
+        .btn-primary { background: var(--primary); color: var(--primary-text); }
+        .btn-primary:hover { background: var(--primary-hover); text-decoration: none; }
+        .btn-secondary { background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); }
+        .btn-secondary:hover { background: var(--border); text-decoration: none; }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-danger:hover { opacity: 0.9; }
+        .form-group { margin-bottom: 1rem; }
+        label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 0.35rem;
+            color: var(--text);
+        }
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        input[type="number"],
+        input[type="date"],
+        input[type="time"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 0.6rem 0.75rem;
+            background: #0f172a;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            color: var(--text);
+            font-size: 0.95rem;
+            font-family: inherit;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: 2px solid var(--primary);
+            border-color: transparent;
+        }
+        .badge {
+            display: inline-block;
+            padding: 0.2rem 0.55rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+        .badge.confirmed { background: rgba(16, 185, 129, 0.2); border-color: var(--success); color: #6ee7b7; }
+        .badge.cancelled { background: rgba(239, 68, 68, 0.2); border-color: var(--danger); color: #fca5a5; }
+        .muted { color: var(--muted); }
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 1rem 0;
+            text-align: center;
+            font-size: 0.84rem;
+            color: var(--muted);
+            background: #0b1120;
+        }
+        @media (max-width: 640px) {
+            .nav-wrap { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <header>
+        <div class="container nav-wrap">
+            <a class="brand" href="{{ url_for('index') }}">
+                Movie Magic
+                <span class="tag">AWS {{ aws_region }}</span>
+            </a>
+            <nav aria-label="Main navigation">
+                <a href="{{ url_for('index') }}">Browse Movies</a>
+                {% if current_user %}
+                    <a href="{{ url_for('my_bookings') }}">My Bookings</a>
+                    {% if current_user.role == 'admin' %}
+                        <a href="{{ url_for('admin_movies') }}">Admin Movies</a>
+                    {% endif %}
+                    <span class="user-pill">{{ current_user.full_name }}</span>
+                    <form action="{{ url_for('logout') }}" method="post" style="display:inline;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="nav-btn">Log Out</button>
+                    </form>
+                {% else %}
+                    <a href="{{ url_for('login') }}">Log In</a>
+                    <a class="cta" href="{{ url_for('register') }}">Register</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-list" role="status" aria-live="polite">
+                    {% for category, message in messages %}
+                        <div class="flash {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer>
+        <div class="container">
+            Movie Magic &middot; Powered by Flask, Amazon EC2, Amazon DynamoDB, Amazon SNS &amp; AWS IAM
+        </div>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Booking Receipt - {{ booking.booking_id }}{% endblock %}
+
+{% block content %}
+<p><a href="{{ url_for('my_bookings') }}">&larr; Back to My Bookings</a></p>
+
+<div class="card" style="max-width: 720px; margin: 0 auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+        <h1 style="margin:0;">Ticket Booking Receipt</h1>
+        {% if booking.booking_status == 'CONFIRMED' %}
+            <span class="badge confirmed">CONFIRMED</span>
+        {% else %}
+            <span class="badge cancelled">{{ booking.booking_status }}</span>
+        {% endif %}
+    </div>
+    <p class="muted" style="margin-top:0.4rem;">Booking Reference: <strong>{{ booking.booking_id }}</strong></p>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:1rem 0;">
+
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:1rem;">
+        <div>
+            <p><strong>Movie:</strong> {{ booking.movie_title }}</p>
+            <p><strong>Theater:</strong> {{ booking.theater }}</p>
+            <p><strong>City:</strong> {{ booking.city }}</p>
+        </div>
+        <div>
+            <p><strong>Showtime:</strong> {{ booking.show_date }} at {{ booking.show_time }}</p>
+            <p><strong>Seats:</strong> {{ booking.seats | join(', ') }} ({{ booking.seat_count }} ticket{{ 's' if booking.seat_count != 1 else '' }})</p>
+            <p><strong>Total Amount:</strong> <span style="color:var(--primary); font-weight:700;">{{ currency_symbol }}{{ booking.total_amount }}</span></p>
+        </div>
+    </div>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:1rem 0;">
+
+    <div>
+        <h2 style="font-size:1.05rem; margin-top:0;">Amazon SNS Notification Status</h2>
+        {% if booking.sns_status == 'PUBLISHED' %}
+            <div class="flash success">
+                Amazon SNS accepted the confirmation publish request (MessageId: <code>{{ booking.sns_message_id }}</code>).
+                <br>
+                <small>
+                    Note: Email delivery occurs only if your email address has a <strong>Confirmed</strong> subscription on the SNS topic.
+                    Personal email details are omitted from SNS topic broadcasts to protect privacy.
+                </small>
+            </div>
+        {% else %}
+            <div class="flash warning">
+                SNS Notification Status: <strong>{{ booking.sns_status }}</strong>.
+                Your booking is safely stored in DynamoDB, even though the SNS broadcast was not published.
+            </div>
+        {% endif %}
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-top:1.25rem;">
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">Browse More Movies</a>
+
+        {% if booking.booking_status == 'CONFIRMED' %}
+        <form method="post" action="{{ url_for('cancel_booking', booking_id=booking.booking_id) }}" onsubmit="return confirm('Cancel this booking and release your seats?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger">Cancel Booking</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
